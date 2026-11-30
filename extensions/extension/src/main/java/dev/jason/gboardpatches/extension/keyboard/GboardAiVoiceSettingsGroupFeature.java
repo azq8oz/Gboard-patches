@@ -7,6 +7,7 @@ import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.advancedvoice.GboardAdvancedVoiceSettingsFeature;
+import dev.jason.gboardpatches.extension.aistyles.GboardAiStylesSettingsFeature;
 import dev.jason.gboardpatches.extension.bluetoothmicrophone.GboardBluetoothMicrophoneSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardFeatureGroup;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
@@ -31,6 +32,7 @@ public final class GboardAiVoiceSettingsGroupFeature
                         R.string.gboard_patches_group_keyboard_empty_summary),
                 Arrays.asList(
                         new GboardAiWritingToolsSettingsFeature(context),
+                        new GboardAiStylesSettingsFeature(context),
                         new GboardAdvancedVoiceSettingsFeature(context),
                         new GboardBluetoothMicrophoneSettingsFeature(context)));
     }

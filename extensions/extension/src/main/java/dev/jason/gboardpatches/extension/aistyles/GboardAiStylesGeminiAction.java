@@ -50,6 +50,7 @@ public final class GboardAiStylesGeminiAction {
             }
             String apiKey = GboardAiStylesSettings.readApiKey(preferences);
             if (apiKey.isEmpty()) {
+                Log.w(TAG, "[ai-styles] gemini: missing api key");
                 toast(appContext, "AI Styles: حط مفتاح Gemini في صفحة AI Styles");
                 return true;
             }
@@ -58,20 +59,28 @@ public final class GboardAiStylesGeminiAction {
                 return false;
             }
 
-            CharSequence selected = connection.getSelectedText(0);
-            String text;
-            if (selected != null && selected.length() > 0) {
-                text = selected.toString();
-            } else {
-                ExtractedText extracted = connection.getExtractedText(new ExtractedTextRequest(), 0);
-                if (extracted == null || extracted.text == null || extracted.text.length() == 0) {
-                    toast(appContext, "AI Styles: ما في نص");
-                    return true;
-                }
-                text = extracted.text.toString();
-                int start = extracted.startOffset;
-                connection.setSelection(start, start + extracted.text.length());
+            ExtractedText extracted = connection.getExtractedText(new ExtractedTextRequest(), 0);
+            if (extracted == null || extracted.text == null || extracted.text.length() == 0) {
+                toast(appContext, "AI Styles: ما في نص");
+                return true;
             }
+            String fullText = extracted.text.toString();
+            int selStart = Math.min(extracted.selectionStart, extracted.selectionEnd);
+            int selEnd = Math.max(extracted.selectionStart, extracted.selectionEnd);
+            final int rangeStart;
+            final int rangeEnd;
+            String text;
+            if (selStart >= 0 && selEnd > selStart && selEnd <= fullText.length()) {
+                text = fullText.substring(selStart, selEnd);
+                rangeStart = extracted.startOffset + selStart;
+                rangeEnd = extracted.startOffset + selEnd;
+            } else {
+                text = fullText;
+                rangeStart = extracted.startOffset;
+                rangeEnd = extracted.startOffset + fullText.length();
+            }
+            Log.w(TAG, "[ai-styles] gemini start: chars=" + text.length()
+                    + " range=" + rangeStart + "-" + rangeEnd);
             if (text.trim().isEmpty()) {
                 return true;
             }
@@ -84,14 +93,27 @@ public final class GboardAiStylesGeminiAction {
             new Thread(() -> {
                 try {
                     String result = callGemini(apiKey, model, instruction, input);
+                    Log.w(TAG, "[ai-styles] gemini result chars="
+                            + (result == null ? -1 : result.length()));
                     MAIN.post(() -> {
                         try {
                             InputConnection current = service.getCurrentInputConnection();
-                            if (current != null && result != null && !result.isEmpty()) {
-                                current.commitText(result, 1);
-                            } else {
+                            if (current == null) {
+                                Log.w(TAG, "[ai-styles] no input connection for result");
+                                toast(appContext, "AI Styles: الخانة تسكرت");
+                            } else if (result == null || result.isEmpty()) {
                                 toast(appContext, "AI Styles: ما رجع نص");
+                            } else {
+                                current.beginBatchEdit();
+                                boolean selected = current.setSelection(rangeStart, rangeEnd);
+                                boolean committed = current.commitText(result, 1);
+                                current.endBatchEdit();
+                                Log.w(TAG, "[ai-styles] replaced: select=" + selected
+                                        + " commit=" + committed);
+                                toast(appContext, "AI Styles: تم ✓");
                             }
+                        } catch (Throwable throwable) {
+                            Log.w(TAG, "[ai-styles] failed to write result", throwable);
                         } finally {
                             RUNNING.set(false);
                         }

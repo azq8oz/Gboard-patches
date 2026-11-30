@@ -55,21 +55,15 @@ private val COMPACT_PANEL_INJECTION = """
     move-result-object v0
     sget-object v1, Lotc;->a:Lotc;
     if-ne v0, v1, :morphe_ai_style_compact_skip
-    invoke-static {}, Ldev/jason/gboardpatches/extension/aistyles/GboardAiStylesGoogleBridge;->activeInstruction()Ljava/lang/String;
-    move-result-object v0
+    iget-object v0, p0, Lhpz;->b:Lhtv;
     if-eqz v0, :morphe_ai_style_compact_skip
-    iget-object v1, p0, Lhpz;->t:Lqyu;
-    if-eqz v1, :morphe_ai_style_compact_skip
-    invoke-static {v1}, Lqyu;->v(Lqyu;)Lqys;
-    move-result-object v1
-    invoke-static {v0}, Lj${'$'}/util/Optional;->of(Ljava/lang/Object;)Lj${'$'}/util/Optional;
+    invoke-interface {v0}, Lhtv;->s()Landroid/content/Context;
     move-result-object v0
-    invoke-virtual {v1, v0}, Lqys;->h(Lj${'$'}/util/Optional;)V
-    sget-object v0, Lxif;->t:Lxif;
-    iput-object v0, v1, Lqys;->a:Ljava/lang/Object;
-    invoke-virtual {v1}, Lqys;->a()Lqyu;
-    move-result-object v1
-    iput-object v1, p0, Lhpz;->t:Lqyu;
+    invoke-static {v0}, Ldev/jason/gboardpatches/extension/aistyles/GboardAiStylesGeminiAction;->run(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :morphe_ai_style_compact_skip
+    const/4 v0, 0x0
+    return v0
     :morphe_ai_style_compact_skip
     nop
 """.trimIndent()

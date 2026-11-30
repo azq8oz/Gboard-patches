@@ -24,12 +24,25 @@ public final class GboardAiStylesGoogleBridge {
             }
             String instruction = GboardAiStylesSettings.readGoogleInstruction(
                     GboardAiStylesSettings.preferences(context));
-            Log.i(TAG, "[ai-styles] Describe your edit instruction: "
+            Log.w(TAG, "[ai-styles] Describe your edit instruction: "
                     + (instruction == null ? "<none>" : instruction));
+            showToast(context, instruction == null
+                    ? "AI Styles: ما في أسلوب مختار"
+                    : "AI Styles → Google: " + instruction);
             return instruction;
         } catch (Throwable throwable) {
             Log.w(TAG, "[ai-styles] Failed to read Google style", throwable);
             return null;
+        }
+    }
+
+    private static void showToast(Context context, String message) {
+        try {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                    android.widget.Toast.makeText(context, message,
+                            android.widget.Toast.LENGTH_SHORT).show());
+        } catch (Throwable ignored) {
+            // Diagnostics only.
         }
     }
 

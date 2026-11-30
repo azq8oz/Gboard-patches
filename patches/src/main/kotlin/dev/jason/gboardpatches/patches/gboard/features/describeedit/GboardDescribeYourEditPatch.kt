@@ -45,6 +45,31 @@ private val DESCRIBE_EDIT_INJECTION = """
     nop
 """.trimIndent()
 
+/** Writing Tools V1.5 panel controller, the one used on foldables/tablets. */
+private const val COMPACT_PANEL_CLASS = "Lhpz;"
+
+private val COMPACT_PANEL_INJECTION = """
+    invoke-virtual {p0}, Lhpz;->b()Lotc;
+    move-result-object v0
+    sget-object v1, Lotc;->a:Lotc;
+    if-ne v0, v1, :morphe_ai_style_compact_skip
+    invoke-static {}, Ldev/jason/gboardpatches/extension/aistyles/GboardAiStylesGoogleBridge;->activeInstruction()Ljava/lang/String;
+    move-result-object v0
+    if-eqz v0, :morphe_ai_style_compact_skip
+    iget-object v1, p0, Lhpz;->t:Lqyu;
+    if-eqz v1, :morphe_ai_style_compact_skip
+    invoke-static {v1}, Lqyu;->v(Lqyu;)Lqys;
+    move-result-object v1
+    invoke-static {v0}, Lj${'$'}/util/Optional;->of(Ljava/lang/Object;)Lj${'$'}/util/Optional;
+    move-result-object v0
+    invoke-virtual {v1, v0}, Lqys;->h(Lj${'$'}/util/Optional;)V
+    invoke-virtual {v1}, Lqys;->a()Lqyu;
+    move-result-object v1
+    iput-object v1, p0, Lhpz;->t:Lqyu;
+    :morphe_ai_style_compact_skip
+    nop
+""".trimIndent()
+
 @Suppress("unused")
 val gboardDescribeYourEditPatch = bytecodePatch(
     name = "Always show Describe your edit",
@@ -104,5 +129,13 @@ val gboardDescribeYourEditPatch = bytecodePatch(
             DESCRIBE_EDIT_INJECTION,
             ExternalLabel("morphe_ai_style_continue", panelInstructions[continueIndex]),
         )
+
+        // Same for the compact panel controller (used on this device).
+        val compactPanel = mutableClass(COMPACT_PANEL_CLASS)
+        val runStyle = compactPanel.methods.single { method ->
+            method.name == "p" && method.parameterTypes.isEmpty() && method.returnType == "Z"
+        }
+        check(runStyle.implementation!!.registerCount >= 3)
+        runStyle.addInstructionsWithLabels(0, COMPACT_PANEL_INJECTION)
     }
 }

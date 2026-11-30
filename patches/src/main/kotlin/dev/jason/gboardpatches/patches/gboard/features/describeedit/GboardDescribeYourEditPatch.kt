@@ -59,7 +59,7 @@ private val COMPACT_PANEL_INJECTION = """
     invoke-static {v0}, Ldev/jason/gboardpatches/extension/aistyles/GboardAiStylesGeminiAction;->run(Landroid/content/Context;)Z
     move-result v0
     if-eqz v0, :morphe_ai_style_compact_skip
-    const/4 v0, 0x0
+    const/4 v0, 0x1
     return v0
     :morphe_ai_style_compact_skip
     nop

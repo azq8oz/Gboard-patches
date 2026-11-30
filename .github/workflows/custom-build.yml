@@ -1,0 +1,64 @@
+name: Custom build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'patches-bundle.json'
+      - 'patches-list.json'
+      - '**.md'
+
+concurrency:
+  group: custom-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and publish custom bundle
+    permissions:
+      contents: write
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build
+        env:
+          GITHUB_ACTOR: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --stacktrace
+
+      - name: Locate bundle
+        id: bundle
+        run: |
+          file=$(ls patches/build/libs/*.mpp | head -n 1)
+          cp "$file" patches-custom.mpp
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches-custom
+          path: patches-custom.mpp
+
+      - name: Publish rolling release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: custom
+          name: Custom build
+          prerelease: false
+          make_latest: true
+          body: "Custom build from ${{ github.sha }}"
+          files: patches-custom.mpp

@@ -128,7 +128,9 @@ public final class GboardAiStylesGeminiAction {
                 MAIN.post(() -> {
                     try {
                         service.requestHideSelf(0);
-                        service.requestShowSelf(0);
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                            service.requestShowSelf(0);
+                        }
                     } catch (Throwable ignored) {
                         // Best effort: refresh the keyboard so the editor shows the new text.
                     }

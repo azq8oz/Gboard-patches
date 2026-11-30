@@ -74,6 +74,23 @@ private val COMPACT_PANEL_INJECTION = """
     nop
 """.trimIndent()
 
+/** Writing Tools request dispatcher: z(style, trigger, callback). */
+private const val DISPATCHER_CLASS = "Lhnk;"
+
+/** Send "Describe your edit" as Google's My Style request (instruction comes from the flag hook). */
+private val DISPATCHER_INJECTION = """
+    sget-object v0, Lotc;->a:Lotc;
+    move-object/from16 v1, p1
+    if-ne v1, v0, :morphe_ai_style_dispatch_skip
+    invoke-static {}, Ldev/jason/gboardpatches/extension/aistyles/GboardAiStylesGoogleBridge;->activeInstructionQuiet()Ljava/lang/String;
+    move-result-object v0
+    if-eqz v0, :morphe_ai_style_dispatch_skip
+    sget-object v0, Lotc;->c:Lotc;
+    move-object/from16 p1, v0
+    :morphe_ai_style_dispatch_skip
+    nop
+""".trimIndent()
+
 @Suppress("unused")
 val gboardDescribeYourEditPatch = bytecodePatch(
     name = "Always show Describe your edit",
@@ -141,5 +158,13 @@ val gboardDescribeYourEditPatch = bytecodePatch(
         }
         check(runStyle.implementation!!.registerCount >= 3)
         runStyle.addInstructionsWithLabels(0, COMPACT_PANEL_INJECTION)
+
+        val dispatcher = mutableClass(DISPATCHER_CLASS)
+        val dispatch = dispatcher.methods.single { method ->
+            method.name == "z" &&
+                method.parameterTypes.map { it.toString() } == listOf("Lotc;", "Lqyu;", "Loqm;")
+        }
+        check(dispatch.implementation!!.registerCount >= 4)
+        dispatch.addInstructionsWithLabels(0, DISPATCHER_INJECTION)
     }
 }

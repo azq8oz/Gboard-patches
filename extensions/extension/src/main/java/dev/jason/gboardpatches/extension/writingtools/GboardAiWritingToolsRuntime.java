@@ -109,6 +109,11 @@ public final class GboardAiWritingToolsRuntime {
         if (flagName == null || settings == null || !settings.featureEnabled) {
             return originalResult;
         }
+        if (originalResult instanceof String && isCustomStyleInstructionFlag(flagName)) {
+            String instruction = dev.jason.gboardpatches.extension.aistyles
+                    .GboardAiStylesGoogleBridge.activeInstructionQuiet();
+            return instruction != null ? instruction : originalResult;
+        }
 
         BackendDecision backend = backendDecision(settings.backendType);
         if (originalResult instanceof String
@@ -152,9 +157,16 @@ public final class GboardAiWritingToolsRuntime {
         return originalResult;
     }
 
+    private static boolean isCustomStyleInstructionFlag(String flagName) {
+        return "writing_tools_my_style_hardcoded_instruction".equals(flagName)
+                || "writing_tools_my_style_plus_hardcoded_instruction".equals(flagName)
+                || "writing_tools_suggest_style_hardcoded_instruction".equals(flagName);
+    }
+
     private static boolean isOverrideCandidate(String flagName, Object result) {
         if (result instanceof String) {
             return isServerModelConfiguration(flagName)
+                    || isCustomStyleInstructionFlag(flagName)
                     || FLAG_MODELESS_SMART_EDIT_REGEX_VERSION.equals(flagName)
                     || FLAG_WRITING_HELPER_SUPPORTED_LANGUAGE_TAGS.equals(flagName)
                     || FLAG_LLM_PC_SUPPORTED_LANGUAGE_TAGS.equals(flagName);

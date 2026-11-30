@@ -36,6 +36,17 @@ public final class GboardAiStylesGoogleBridge {
         }
     }
 
+    /** Same as {@link #activeInstruction()} without logging or toasts (flag reads). */
+    public static String activeInstructionQuiet() {
+        try {
+            Context context = applicationContext();
+            return context == null ? null : GboardAiStylesSettings.readGoogleInstruction(
+                    GboardAiStylesSettings.preferences(context));
+        } catch (Throwable throwable) {
+            return null;
+        }
+    }
+
     private static void showToast(Context context, String message) {
         try {
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->

@@ -25,6 +25,7 @@ public final class GboardAiStylesSettings {
     static final String PREF_KEY_API_KEY = "pref_ai_styles_api_key";
     static final String PREF_KEY_MODEL = "pref_ai_styles_model";
     static final String PREF_KEY_STYLES = "pref_ai_styles_list";
+    static final String PREF_KEY_GOOGLE_STYLE = "pref_ai_styles_google_style";
 
     static final String DEFAULT_MODEL = "gemini-flash-latest";
     static final int MAX_KEYBOARD_STYLES = GboardTopRowSwipeSettings.SLOT_COUNT;
@@ -66,6 +67,22 @@ public final class GboardAiStylesSettings {
     static String readModel(SharedPreferences preferences) {
         String value = preferences.getString(PREF_KEY_MODEL, DEFAULT_MODEL);
         return value == null || value.trim().isEmpty() ? DEFAULT_MODEL : value.trim();
+    }
+
+    static String readGoogleStyleName(SharedPreferences preferences) {
+        String value = preferences.getString(PREF_KEY_GOOGLE_STYLE, "");
+        return value != null ? value : "";
+    }
+
+    static String readGoogleInstruction(SharedPreferences preferences) {
+        return GboardAiStylesGoogleBridge.instructionFor(readStyles(preferences),
+                readGoogleStyleName(preferences));
+    }
+
+    static void writeGoogleStyleName(Context context, String name) {
+        preferences(context).edit()
+                .putString(PREF_KEY_GOOGLE_STYLE, name != null ? name : "")
+                .apply();
     }
 
     static List<Style> readStyles(SharedPreferences preferences) {

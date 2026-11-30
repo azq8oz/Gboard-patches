@@ -94,6 +94,12 @@ public final class GboardAiStylesSettingsFeature
                         GboardAiStylesSettings.writeEnabled(context, value);
                         GboardPatchesSettingsContract.refresh(host);
                     }));
+            String googleStyle = GboardAiStylesSettings.readGoogleStyleName(preferences);
+            setupRows.add(new GboardPatchesSettingsContract.ActionRow(
+                    "أسلوب زر Describe your edit (سيرفر Google)",
+                    googleStyle.isEmpty() ? "بدون" : googleStyle,
+                    true,
+                    () -> showGoogleStylePicker(host, styles, googleStyle)));
             setupRows.add(new GboardPatchesSettingsContract.ActionRow(
                     "مفتاح Gemini API",
                     apiKey.isEmpty() ? "غير محدد" : maskKey(apiKey),
@@ -162,6 +168,30 @@ public final class GboardAiStylesSettingsFeature
             return new GboardPatchesSettingsContract.Screen(TITLE, "AI", TITLE, SUMMARY,
                     status, Collections.emptyList());
         }
+    }
+
+    private void showGoogleStylePicker(GboardPatchesSettingsContract.FeatureHost host,
+            List<GboardAiStylesSettings.Style> styles, String current) {
+        String[] labels = new String[styles.size() + 1];
+        String[] values = new String[styles.size() + 1];
+        labels[0] = "بدون";
+        values[0] = "";
+        for (int index = 0; index < styles.size(); index++) {
+            labels[index + 1] = styles.get(index).name;
+            values[index + 1] = styles.get(index).name;
+        }
+        GboardPatchesSettingsContract.showChoiceDialog(host,
+                "أسلوب زر Describe your edit",
+                labels,
+                values,
+                current,
+                VALUE_UNUSED,
+                () -> {
+                },
+                value -> {
+                    GboardAiStylesSettings.writeGoogleStyleName(host.getContext(), value);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
     }
 
     private static String maskKey(String apiKey) {

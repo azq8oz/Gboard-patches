@@ -1,6 +1,9 @@
 package dev.jason.gboardpatches.patches.gboard.features.describeedit
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.util.smali.ExternalLabel
+import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import dev.jason.gboardpatches.patches.gboard.shared.isFieldReference
@@ -17,6 +20,31 @@ private const val PROMPT_UTIL_CLASS = "Lhny;"
 /** Flag that hides the PROMPT ("Describe your edit") chip outside landscape phone mode. */
 private const val PROMPT_CHIP_FLAG = "Lhrh;->v:Z"
 
+/** Writing Tools panel controller (implements the styles adapter callback). */
+private const val PANEL_CLASS = "Lhqo;"
+
+private val DESCRIBE_EDIT_INJECTION = """
+    sget-object v6, Lotc;->a:Lotc;
+    if-ne v5, v6, :morphe_ai_style_skip
+    invoke-static {}, Ldev/jason/gboardpatches/extension/aistyles/GboardAiStylesGoogleBridge;->activeInstruction()Ljava/lang/String;
+    move-result-object v6
+    if-eqz v6, :morphe_ai_style_skip
+    iget-object v7, v1, Lhqo;->o:Lqyu;
+    if-eqz v7, :morphe_ai_style_skip
+    invoke-static {v7}, Lqyu;->v(Lqyu;)Lqys;
+    move-result-object v7
+    invoke-static {v6}, Lj${'$'}/util/Optional;->of(Ljava/lang/Object;)Lj${'$'}/util/Optional;
+    move-result-object v6
+    invoke-virtual {v7, v6}, Lqys;->h(Lj${'$'}/util/Optional;)V
+    invoke-virtual {v7}, Lqys;->a()Lqyu;
+    move-result-object v7
+    iput-object v7, v1, Lhqo;->o:Lqyu;
+    const/4 v6, 0x1
+    goto :morphe_ai_style_continue
+    :morphe_ai_style_skip
+    nop
+""".trimIndent()
+
 @Suppress("unused")
 val gboardDescribeYourEditPatch = bytecodePatch(
     name = "Always show Describe your edit",
@@ -25,6 +53,7 @@ val gboardDescribeYourEditPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
         val owner = mutableClass(STYLES_ADAPTER_CLASS)
@@ -52,5 +81,28 @@ val gboardDescribeYourEditPatch = bytecodePatch(
         check(modeInstructions.isNotEmpty() && modeCheck.implementation!!.registerCount >= 1)
         modeCheck.replaceInstruction(0, "const/4 v0, 0x1")
         modeCheck.addInstruction(1, "return v0")
+
+        // When "Describe your edit" is tapped, attach the user's chosen style instruction
+        // (AI Styles settings) to the request that goes to Google's writing tools server.
+        val panel = mutableClass(PANEL_CLASS)
+        val onStyle = panel.methods.single { method ->
+            method.name == "B" && method.parameterTypes.map { it.toString() } == listOf("Lotc;") &&
+                method.returnType == "Z"
+        }
+        val panelInstructions = onStyle.implementation!!.instructions
+        val promptCheckIndex = panelInstructions.indexOfFirst { instruction ->
+            instruction.isOpcode("SGET_OBJECT") && instruction.isFieldReference("Lotc;->a:Lotc;")
+        }
+        check(promptCheckIndex > 0) { "PROMPT check not found in $PANEL_CLASS.B" }
+        check(panelInstructions[promptCheckIndex + 1].isOpcode("IF_NE"))
+        val continueIndex = panelInstructions.indexOfFirst { instruction ->
+            instruction.isOpcode("IGET_OBJECT") && instruction.isFieldReference("Lhqo;->V:Lxqp;")
+        }
+        check(continueIndex > promptCheckIndex) { "Request continuation not found in $PANEL_CLASS.B" }
+        onStyle.addInstructionsWithLabels(
+            promptCheckIndex,
+            DESCRIBE_EDIT_INJECTION,
+            ExternalLabel("morphe_ai_style_continue", panelInstructions[continueIndex]),
+        )
     }
 }

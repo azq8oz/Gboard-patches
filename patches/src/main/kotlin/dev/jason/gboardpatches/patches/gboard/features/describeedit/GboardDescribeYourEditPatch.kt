@@ -36,6 +36,8 @@ private val DESCRIBE_EDIT_INJECTION = """
     invoke-static {v6}, Lj${'$'}/util/Optional;->of(Ljava/lang/Object;)Lj${'$'}/util/Optional;
     move-result-object v6
     invoke-virtual {v7, v6}, Lqys;->h(Lj${'$'}/util/Optional;)V
+    sget-object v6, Lxif;->t:Lxif;
+    iput-object v6, v7, Lqys;->a:Ljava/lang/Object;
     invoke-virtual {v7}, Lqys;->a()Lqyu;
     move-result-object v7
     iput-object v7, v1, Lhqo;->o:Lqyu;
@@ -63,6 +65,8 @@ private val COMPACT_PANEL_INJECTION = """
     invoke-static {v0}, Lj${'$'}/util/Optional;->of(Ljava/lang/Object;)Lj${'$'}/util/Optional;
     move-result-object v0
     invoke-virtual {v1, v0}, Lqys;->h(Lj${'$'}/util/Optional;)V
+    sget-object v0, Lxif;->t:Lxif;
+    iput-object v0, v1, Lqys;->a:Ljava/lang/Object;
     invoke-virtual {v1}, Lqys;->a()Lqyu;
     move-result-object v1
     iput-object v1, p0, Lhpz;->t:Lqyu;

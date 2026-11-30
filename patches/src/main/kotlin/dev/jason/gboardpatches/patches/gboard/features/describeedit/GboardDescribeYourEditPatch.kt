@@ -14,9 +14,6 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 /** WritingToolsStylesAdapter (18.5.4). */
 private const val STYLES_ADAPTER_CLASS = "Lhrh;"
 
-/** JarvisPromptUtil: returns true only for a phone in landscape (enables the prompt flow). */
-private const val PROMPT_UTIL_CLASS = "Lhny;"
-
 /** Flag that hides the PROMPT ("Describe your edit") chip outside landscape phone mode. */
 private const val PROMPT_CHIP_FLAG = "Lhrh;->v:Z"
 
@@ -110,17 +107,6 @@ val gboardDescribeYourEditPatch = bytecodePatch(
             "Unexpected instruction after $PROMPT_CHIP_FLAG: ${instructions[branchIndex].opcode}"
         }
         constructor.replaceInstruction(branchIndex, "nop")
-
-        // Use the prompt-capable (landscape phone) Writing Tools flow everywhere, so tapping
-        // "Describe your edit" opens the instruction box instead of running with no instruction.
-        val promptUtil = mutableClass(PROMPT_UTIL_CLASS)
-        val modeCheck = promptUtil.methods.single { method ->
-            method.name == "b" && method.parameterTypes.isEmpty() && method.returnType == "Z"
-        }
-        val modeInstructions = modeCheck.implementation!!.instructions
-        check(modeInstructions.isNotEmpty() && modeCheck.implementation!!.registerCount >= 1)
-        modeCheck.replaceInstruction(0, "const/4 v0, 0x1")
-        modeCheck.addInstruction(1, "return v0")
 
         // When "Describe your edit" is tapped, attach the user's chosen style instruction
         // (AI Styles settings) to the request that goes to Google's writing tools server.

@@ -95,29 +95,7 @@ public final class GboardAiStylesGeminiAction {
                     String result = callGemini(apiKey, model, instruction, input);
                     Log.w(TAG, "[ai-styles] gemini result chars="
                             + (result == null ? -1 : result.length()));
-                    MAIN.post(() -> {
-                        try {
-                            InputConnection current = service.getCurrentInputConnection();
-                            if (current == null) {
-                                Log.w(TAG, "[ai-styles] no input connection for result");
-                                toast(appContext, "AI Styles: الخانة تسكرت");
-                            } else if (result == null || result.isEmpty()) {
-                                toast(appContext, "AI Styles: ما رجع نص");
-                            } else {
-                                current.beginBatchEdit();
-                                boolean selected = current.setSelection(rangeStart, rangeEnd);
-                                boolean committed = current.commitText(result, 1);
-                                current.endBatchEdit();
-                                Log.w(TAG, "[ai-styles] replaced: select=" + selected
-                                        + " commit=" + committed);
-                                toast(appContext, "AI Styles: تم ✓");
-                            }
-                        } catch (Throwable throwable) {
-                            Log.w(TAG, "[ai-styles] failed to write result", throwable);
-                        } finally {
-                            RUNNING.set(false);
-                        }
-                    });
+                    writeResult(service, appContext, result, rangeStart, rangeEnd);
                 } catch (Throwable throwable) {
                     Log.w(TAG, "[ai-styles] Gemini request failed", throwable);
                     RUNNING.set(false);
@@ -129,6 +107,37 @@ public final class GboardAiStylesGeminiAction {
             Log.w(TAG, "[ai-styles] Describe your edit action failed", throwable);
             RUNNING.set(false);
             return false;
+        }
+    }
+
+    private static void writeResult(InputMethodService service, Context appContext,
+            String result, int rangeStart, int rangeEnd) {
+        try {
+            InputConnection current = service.getCurrentInputConnection();
+            if (current == null) {
+                Log.w(TAG, "[ai-styles] no input connection for result");
+                toast(appContext, "AI Styles: الخانة تسكرت");
+            } else if (result == null || result.isEmpty()) {
+                toast(appContext, "AI Styles: ما رجع نص");
+            } else {
+                current.beginBatchEdit();
+                boolean selected = current.setSelection(rangeStart, rangeEnd);
+                boolean committed = current.commitText(result, 1);
+                current.endBatchEdit();
+                Log.w(TAG, "[ai-styles] replaced: select=" + selected + " commit=" + committed);
+                MAIN.post(() -> {
+                    try {
+                        service.requestHideSelf(0);
+                        service.requestShowSelf(0);
+                    } catch (Throwable ignored) {
+                        // Best effort: refresh the keyboard so the editor shows the new text.
+                    }
+                });
+            }
+        } catch (Throwable throwable) {
+            Log.w(TAG, "[ai-styles] failed to write result", throwable);
+        } finally {
+            RUNNING.set(false);
         }
     }
 
